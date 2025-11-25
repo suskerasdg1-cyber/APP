@@ -5,12 +5,13 @@ import { MessageBubble } from './components/MessageBubble';
 import { Message } from './types';
 import { Chat } from '@google/genai';
 import { createChatSession, sendMessageToGemini } from './services/geminiService';
-import { HeartHandshake } from 'lucide-react';
+import { HeartHandshake, AlertCircle } from 'lucide-react';
 
 const App: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const [initError, setInitError] = useState<boolean>(false);
   
   // Use a Ref to persist the chat session across re-renders without triggering them
   const chatSessionRef = useRef<Chat | null>(null);
@@ -18,11 +19,16 @@ const App: React.FC = () => {
 
   // Initialize chat session on mount
   useEffect(() => {
-    try {
-      chatSessionRef.current = createChatSession();
-    } catch (e) {
-      console.error("Failed to initialize chat session", e);
-    }
+    const initChat = () => {
+      try {
+        chatSessionRef.current = createChatSession();
+        setInitError(false);
+      } catch (e) {
+        console.error("Failed to initialize chat session", e);
+        setInitError(true);
+      }
+    };
+    initChat();
   }, []);
 
   const scrollToBottom = () => {
@@ -34,7 +40,24 @@ const App: React.FC = () => {
   }, [messages, isLoading]);
 
   const handleSend = async (text: string) => {
-    if (!chatSessionRef.current) return;
+    // Try to re-initialize if it failed previously or is missing
+    if (!chatSessionRef.current) {
+        try {
+            chatSessionRef.current = createChatSession();
+            setInitError(false);
+        } catch (e) {
+            console.error("Re-initialization failed", e);
+            setInitError(true);
+            setMessages(prev => [...prev, {
+                id: Date.now().toString(),
+                role: 'model',
+                text: "I'm having trouble connecting to my brain. Please check your internet connection or API configuration.",
+                timestamp: new Date(),
+                isError: true
+            }]);
+            return;
+        }
+    }
 
     setHasStarted(true);
     const userMsgId = Date.now().toString();
@@ -80,6 +103,16 @@ const App: React.FC = () => {
       <Header />
 
       <main className="flex-1 overflow-y-auto no-scrollbar scroll-smooth w-full max-w-3xl mx-auto p-4 pb-32">
+        {initError && !hasStarted && (
+           <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl mb-4 flex items-center gap-3">
+             <AlertCircle size={24} />
+             <div>
+               <p className="font-medium">Connection Error</p>
+               <p className="text-sm">Unable to initialize the AI service. Please check your API key configuration.</p>
+             </div>
+           </div>
+        )}
+
         {!hasStarted && messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-[60vh] text-center px-6 animate-fade-in">
             <div className="bg-teal-100 p-6 rounded-full mb-6 text-teal-600 shadow-inner">

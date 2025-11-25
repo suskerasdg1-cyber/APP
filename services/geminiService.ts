@@ -1,15 +1,23 @@
 import { GoogleGenAI, Chat } from "@google/genai";
 import { SYSTEM_INSTRUCTION } from "../types";
 
-// Initialize the client
-// CRITICAL: The API key must be available in process.env.API_KEY
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+let ai: GoogleGenAI | null = null;
+
+const getAiClient = (): GoogleGenAI => {
+  if (!ai) {
+    // Initialize the client lazily
+    // CRITICAL: The API key must be available in process.env.API_KEY
+    ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  }
+  return ai;
+};
 
 /**
  * Creates a new chat session with the specific system instruction for mental health.
  */
 export const createChatSession = (): Chat => {
-  return ai.chats.create({
+  const client = getAiClient();
+  return client.chats.create({
     model: 'gemini-2.5-flash',
     config: {
       systemInstruction: SYSTEM_INSTRUCTION,
