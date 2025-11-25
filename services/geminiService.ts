@@ -3,7 +3,7 @@ import { SYSTEM_INSTRUCTION } from "../types";
 
 // Initialize the client
 // CRITICAL: The API key must be available in process.env.API_KEY
-const ai = new GoogleGenAI({ apiKey:"AIzaSyAFCMb9uH62MDKonjHiW-CsgiGxAbvXTdM"});
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 /**
  * Creates a new chat session with the specific system instruction for mental health.
